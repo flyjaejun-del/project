@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<!-- © 2026 이재준(상천초등학교). 무단 복제·재배포를 금합니다. -->
+<meta name="robots" content="noindex">
+<title>파우더 런</title>
+<meta name="claude:search" content="카메라로 몸동작을 인식해 조종하는 3D 스노우보드 게임. 서서 몸을 기울이고 굽히고 뛰거나, 앉아서 고개를 좌우로 돌리고 숙이고 들어 조종한다. 눈 덮인 산, 침엽수, 얼음 동굴을 지나 90초 동안 기문을 통과하며 점수를 얻는다. 키보드와 터치로도 할 수 있다. Motion-controlled webcam snowboarding game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Gothic+A1:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff;--deep:#10263a;--hot:#f0532d;--pad:max(16px,env(safe-area-inset-left));--top:max(14px,env(safe-area-inset-top));--bot:max(16px,env(safe-area-inset-bottom))}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#9db4d2;color:var(--ink);font:500 16px/1.5 "Gothic A1","Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;-webkit-user-select:none;user-select:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+[hidden]{display:none!important}
+button{font-family:inherit;font-weight:700;font-size:17px;line-height:1.2;min-height:52px;padding:0 22px;border:0;border-radius:6px;cursor:pointer;color:#fff;background:var(--hot)}
+button:hover{background:#d9431f}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button.alt{background:rgba(16,38,58,.72)}button.alt:hover{background:rgba(16,38,58,.92)}
+button:disabled{opacity:.6;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="스노우보드 게임 화면"></canvas>
+
+<style>
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:var(--top) var(--pad) var(--bot);background:linear-gradient(0deg,rgba(12,30,48,.86) 0,rgba(12,30,48,.55) 34%,transparent 66%)}
+.in{width:100%;max-width:760px}
+h1{font-size:clamp(46px,11vw,92px);line-height:1;font-weight:900;margin:0 0 10px;letter-spacing:-.04em}
+.scr p{margin:0 0 16px;max-width:36em;text-shadow:0 1px 6px rgba(10,25,40,.5)}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 14px;margin:0 0 18px}
+dl div{border-top:2px solid rgba(255,255,255,.55);padding-top:6px}
+dt{font-weight:700}dd{margin:0;font-size:14px;line-height:1.4;opacity:.9}
+.small{font-size:13px;opacity:.85;margin:14px 0 0!important}
+#msg{color:#ffd9c9;font-weight:700}
+@media(max-width:560px){#menu{background:linear-gradient(0deg,rgba(12,30,48,.92) 0,rgba(12,30,48,.74) 58%,transparent 80%)}dl{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}.row button{flex:1 1 100%}}
+</style>
+<section class="scr" id="menu">
+  <div class="in">
+    <h1>파우더 런</h1>
+    <p>서서 온몸으로, 또는 앉아서 고개만으로 조종합니다. 90초 동안 기문을 지나고 점프대를 타세요.</p>
+    <dl>
+      <div><dt>방향</dt><dd>몸 기울이기<br>고개 좌우로</dd></div>
+      <div><dt>속도</dt><dd>무릎 굽히기<br>고개 숙이기</dd></div>
+      <div><dt>점프</dt><dd>제자리 뛰기<br>고개 들기</dd></div>
+      <div><dt>다시 하기</dt><dd>끝난 뒤 양손 들기<br>고개 들고 있기</dd></div>
+    </dl>
+    <p id="msg" role="status" hidden></p>
+    <div class="row"><button id="bCam" disabled>설산을 만드는 중</button><button id="bHead" disabled>앉아서 고개로</button><button id="bKey" class="alt" disabled>키보드·터치</button></div>
+    <p class="small">카메라 영상은 이 기기 안에서만 쓰고 저장하거나 보내지 않습니다. 제작 상천초등학교 교사 이재준. 무단 복제·재배포 금지</p>
+  </div>
+</section>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;padding:var(--top) var(--pad) var(--bot);text-shadow:0 1px 8px rgba(10,30,50,.55)}
+.n{font-family:"Barlow Condensed","Gothic A1",sans-serif;font-weight:700;font-variant-numeric:tabular-nums;line-height:.95}
+#tl{display:flex;justify-content:space-between;align-items:flex-start}
+#score{font-size:clamp(38px,8vw,64px)}#time{font-size:clamp(38px,8vw,64px);text-align:right}
+#tl span{display:block;font-size:14px;font-weight:700}
+#spd{position:absolute;right:var(--pad);bottom:var(--bot);text-align:right}#spd b{font-size:clamp(54px,12vw,96px)}#spd span{font-size:16px;font-weight:700;margin-left:4px}
+#pop{position:absolute;left:0;right:0;top:20%;text-align:center;font-size:clamp(24px,6vw,42px);font-weight:900;opacity:0;transition:opacity .25s}
+#big{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:clamp(28px,7vw,54px);font-weight:900;line-height:1.2}
+#camw{pointer-events:auto;cursor:pointer;position:absolute;left:var(--pad);bottom:var(--bot);width:clamp(116px,24vw,230px);border-radius:8px;overflow:hidden;box-shadow:0 6px 24px rgba(10,30,50,.4);background:#10263a}
+#camw canvas{display:block;width:100%}
+#camw i{position:absolute;left:50%;bottom:6px;width:44%;height:4px;margin-left:-22%;background:rgba(255,255,255,.4);border-radius:2px}
+#camw i::after{content:"";position:absolute;left:calc(50% + var(--l,0)*50%);top:-4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--hot)}
+#fps{position:absolute;left:8px;top:5px;font-size:13px;font-weight:700}
+#lost{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:14px;font-weight:700;background:rgba(16,38,58,.6);padding:8px}
+#tb{position:absolute;left:50%;transform:translateX(-50%);top:var(--top);display:flex;gap:8px}#tb button{pointer-events:auto;min-height:44px;padding:0 14px;font-size:15px;white-space:nowrap}@media(max-width:560px){#tb{flex-direction:column}}
+</style>
+<div id="hud" hidden>
+  <div id="tl"><div><span>점수</span><div id="score" class="n">0</div></div><div><span style="text-align:right">남은 시간</span><div id="time" class="n">90</div></div></div>
+  <div id="tb"><button id="bStop" class="alt">그만하기</button><button id="bJump" class="alt" hidden>몸 점프 끄기</button></div>
+  <div id="pop" role="status"></div><div id="big"></div>
+  <div id="camw" hidden><canvas id="cam" width="320" height="240"></canvas><i id="lm"></i><span id="fps"></span><div id="lost" hidden>상반신이 보이게 서 주세요</div></div>
+  <div id="spd"><b class="n" id="kmh">0</b><span>km/h</span></div>
+</div>
+
+<style>
+#over dl{grid-template-columns:repeat(4,minmax(0,1fr))}#over dd{font-size:clamp(28px,6vw,44px);opacity:1;line-height:1}#over dt{font-size:14px}
+#over h1{font-size:clamp(56px,15vw,120px);margin-bottom:22px}
+@media(max-width:560px){#over dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="scr" id="over" hidden>
+  <div class="in">
+    <p style="margin:0;font-weight:700" id="best"></p>
+    <h1 class="n" id="fs">0</h1>
+    <dl><div><dt>통과한 기문</dt><dd class="n" id="fg"></dd></div><div><dt>내려온 거리</dt><dd class="n" id="fd"></dd></div><div><dt>최고 속도</dt><dd class="n" id="fv"></dd></div><div><dt>최장 체공</dt><dd class="n" id="fa"></dd></div></dl>
+    <div class="row"><button id="bAgain">다시 하기</button><button id="bHome" class="alt">처음으로</button></div>
+    <p class="small" id="hint" hidden>양손을 머리 위로 들고 있으면 바로 다시 시작합니다.</p>
+  </div>
+</section>
+<video id="vid" playsinline muted hidden></video>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
